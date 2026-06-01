@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Pomodoro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/dseg@0.46.0/css/dseg.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #050505;
+            --fg: #FFD700;
+            --muted: #6B5B00;
+            --dim: #2E2800;
+            --accent: #FFE44D;
+            --card: #0A0900;
+            --border: #3D3500;
+            --led-glow: rgba(255, 215, 0, 0.6);
+            --led-ghost: rgba(255, 215, 0, 0.09);
+        }
+
+        html, body { width: 100%; height: 100%; overflow: hidden; }
+
+        body {
+            background: var(--bg);
+            background: radial-gradient(ellipse at 50% 35%, #100E00 0%, #050505 65%, #020200 100%);
+            color: var(--fg);
+            font-family: 'Cormorant Garamond', serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Grain */
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            opacity: 0.035;
+            pointer-events: none; z-index: 999;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 200px 200px;
+        }
+
+        /* Vignette */
+        body::after {
+            content: '';
+            position: fixed; inset: 0;
+            background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.6) 100%);
+            pointer-events: none; z-index: 998;
+        }
+
+        #app {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+            padding: 16px;
+            max-height: 100vh;
+            z-index: 1;
+            position: relative;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            font-weight: 300;
+            letter-spacing: 0.6em;
+            text-transform: uppercase;
+            color: var(--fg);
+            opacity: 0.7;
+            text-indent: 0.6em;
+        }
+
+        /* --- PKT Real Time Clock --- */
+        #pkt-clock {
+            position: fixed;
+            top: 20px;
+            right: 24px;
+            z-index: 1000;
+            text-align: right;
+            background: rgba(5, 5, 5, 0.7);
+            padding: 12px 18px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 215, 0, 0.15);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        #pkt-time {
+            font-family: 'DSEG7 Classic', monospace;
+            font-size: 1.2rem;
+            color: var(--fg);
+            text-shadow: 0 0 10px var(--led-glow), 0 0 3px var(--led-glow);
+            display: block;
+            letter-spacing: 0.04em;
+            position: relative;
+        }
+
+        #pkt-time::before {
+            content: '88:88:88 AM';
+            position: absolute;
+            top: 0; left: 0;
+            color: var(--led-ghost);
+            z-index: -1;
+        }
+
+        #pkt-date {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.85rem;
+            color: rgba(255, 215, 0, 0.65);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-top: 6px;
+            display: block;
+            font-weight: 500;
+        }
+
+        /* --- Developer Credit --- */
+        #credit {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 20px 8px 14px;
+            border-radius: 50px;
+            border: 1.5px solid rgba(255, 215, 0, 0.35);
+            background: rgba(255, 215, 0, 0.06);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.88rem;
+            font-weight: 500;
+            color: rgba(255, 215, 0, 0.75);
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            white-space: nowrap;
+            transition: all 0.35s ease;
+            cursor: default;
+            user-select: none;
+        }
+
+        #credit:hover {
+            color: var(--fg);
+            border-color: rgba(255, 215, 0, 0.65);
+            background: rgba(255, 215, 0, 0.1);
+            box-shadow: 0 0 18px rgba(255, 215, 0, 0.12), inset 0 0 12px rgba(255, 215, 0, 0.04);
+        }
+
+        #credit .credit-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(255, 215, 0, 0.12);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            font-family: 'Courier New', monospace;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--fg);
+            letter-spacing: -0.02em;
+            flex-shrink: 0;
+            transition: background 0.35s ease, border-color 0.35s ease;
+        }
+
+        #credit:hover .credit-icon {
+            background: rgba(255, 215, 0, 0.2);
+            border-color: rgba(255, 215, 0, 0.55);
+        }
+
+        #clock-wrapper { position: relative; }
+
+        #clock-glow {
+            position: absolute;
+            inset: -35%;
+            background: radial-gradient(circle, rgba(255,215,0,0.04) 0%, transparent 55%);
+            animation: breathe 5s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes breathe {
+            0% { opacity: 0.4; transform: scale(0.96); }
+            100% { opacity: 1; transform: scale(1.06); }
+        }
+
+        #clock-container {
+            position: relative;
+            width: min(72vw, 52vh, 380px);
+            height: min(72vw, 52vh, 380px);
+        }
+
+        #clock-container.alarm { animation: alarmPulse 0.6s ease-in-out infinite alternate; }
+
+        @keyframes alarmPulse {
+            0% { filter: drop-shadow(0 0 8px rgba(255,215,0,0.2)); }
+            100% { filter: drop-shadow(0 0 40px rgba(255,215,0,0.7)); }
+        }
+
+        #clock { width: 100%; height: 100%; display: block; }
+
+        #controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+        }
+
+        #time-setter {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .setter-btn {
+            width: 42px; height: 42px;
+            border-radius: 50%;
+            border: 1.5px solid var(--muted);
+            background: transparent;
+            color: var(--fg);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.6rem;
+            font-weight: 300;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .setter-btn:hover:not(:disabled) {
+            border-color: var(--fg);
+            background: rgba(255,215,0,0.08);
+        }
+        .setter-btn:active:not(:disabled) { transform: scale(0.9); }
+        .setter-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+        .setter-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+        /* Seven-segment display for the setter */
+        #time-value {
+            font-family: 'DSEG7 Classic', 'Share Tech Mono', monospace;
+            font-size: 2.4rem;
+            min-width: 60px;
+            text-align: center;
+            letter-spacing: 0.04em;
+            color: var(--fg);
+            text-shadow: 0 0 12px var(--led-glow), 0 0 4px var(--led-glow);
+            position: relative;
+        }
+
+        /* Ghost segments behind the setter value */
+        #time-value-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        #time-value-ghost {
+            font-family: 'DSEG7 Classic', 'Share Tech Mono', monospace;
+            font-size: 2.4rem;
+            letter-spacing: 0.04em;
+            color: var(--led-ghost);
+            position: absolute;
+            top: 0; left: 0;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .unit {
+            font-size: 0.9rem;
+            font-weight: 500;
+            opacity: 0.6;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+
+        #actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 10px 30px;
+            border: 1.5px solid var(--muted);
+            border-radius: 40px;
+            background: transparent;
+            color: var(--fg);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .btn:hover:not(:disabled) {
+            border-color: var(--fg);
+            background: rgba(255,215,0,0.06);
+        }
+        .btn:active:not(:disabled) { transform: scale(0.94); }
+        .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        .btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+        .btn.primary {
+            background: var(--fg);
+            color: var(--bg);
+            border-color: var(--fg);
+            font-weight: 600;
+        }
+        .btn.primary:hover:not(:disabled) {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .btn.primary:disabled {
+            background: var(--muted);
+            border-color: var(--muted);
+            color: var(--dim);
+        }
+
+        .btn-icon {
+            width: 42px; height: 42px;
+            padding: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        /* Dismiss overlay */
+        #dismiss-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 24px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        #dismiss-overlay.visible { display: flex; }
+
+        #dismiss-overlay h2 {
+            font-size: 2.4rem;
+            font-weight: 300;
+            letter-spacing: 0.4em;
+            text-indent: 0.4em;
+            text-transform: uppercase;
+            color: var(--fg);
+            animation: dismissPulse 1.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes dismissPulse { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        #dismiss-overlay p {
+            font-size: 1.1rem;
+            font-weight: 400;
+            opacity: 0.7;
+        }
+
+        #toast {
+            position: fixed;
+            top: 20px; left: 50%;
+            transform: translateX(-50%) translateY(-80px);
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--fg);
+            padding: 10px 24px;
+            border-radius: 30px;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+            z-index: 600;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+        }
+
+        #toast.visible { transform: translateX(-50%) translateY(0); }
+
+        @media (max-height: 580px) {
+            #app { gap: 14px; padding: 8px; }
+            header h1 { font-size: 0.9rem; }
+            #clock-container { width: min(55vw, 50vh, 280px); height: min(55vw, 50vh, 280px); }
+            #time-value, #time-value-ghost { font-size: 1.8rem; }
+            .btn { padding: 8px 22px; font-size: 0.85rem; }
+            .setter-btn { width: 36px; height: 36px; font-size: 1.3rem; }
+            #pkt-clock { top: 10px; right: 12px; padding: 8px 12px; }
+            #pkt-time { font-size: 0.9rem; }
+            #pkt-date { font-size: 0.7rem; }
+            #credit { font-size: 0.7rem; bottom: 8px; }
+        }
+
+        @media (max-width: 360px) {
+            #clock-container { width: min(85vw, 300px); height: min(85vw, 300px); }
+        }
+
+        :fullscreen #app, :-webkit-full-screen #app { gap: 24px; }
+
+        @media (prefers-reduced-motion: reduce) {
+            #clock-container.alarm { animation: none; }
+            #clock-glow { animation: none; }
+            #dismiss-overlay h2 { animation: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- PKT Clock -->
+    <div id="pkt-clock">
+        <span id="pkt-time"></span>
+        <span id="pkt-date"></span>
+    </div>
+
+    <div id="app">
+        <header><h1>Pomodoro</h1></header>
+
+        <div id="clock-wrapper">
+            <div id="clock-glow"></div>
+            <div id="clock-container">
+                <canvas id="clock"></canvas>
+            </div>
+        </div>
+
+        <div id="controls">
+            <div id="time-setter">
+                <button class="setter-btn" id="btn-minus" aria-label="Decrease time">&minus;</button>
+                <div id="time-value-wrapper">
+                    <span id="time-value-ghost">88</span>
+                    <span id="time-value">25</span>
+                </div>
+                <span class="unit">min</span>
+                <button class="setter-btn" id="btn-plus" aria-label="Increase time">+</button>
+            </div>
+
+            <div id="actions">
+                <button class="btn primary" id="btn-start">Start</button>
+                <button class="btn" id="btn-reset">Reset</button>
+                <button class="btn btn-icon" id="btn-fullscreen" aria-label="Toggle fullscreen">
+                    <i class="fas fa-expand"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Developer Credit -->
+    <div id="credit">
+        <span class="credit-icon">&lt;/&gt;</span>
+        <span>Developed by Huzaifa Gulzar</span>
+    </div>
+
+    <div id="dismiss-overlay">
+        <h2>Time's Up</h2>
+        <p>Your Pomodoro session is complete.</p>
+        <button class="btn primary" id="btn-dismiss">Dismiss</button>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        /* =========================================
+           State
+        ========================================= */
+        let totalMinutes = 25;
+        let totalDuration = 25 * 60;
+        let remainingSeconds = totalDuration;
+        let isRunning = false;
+        let startTimestamp = null;
+        let animationId = null;
+        let alarmPlaying = false;
+        let audioCtx = null;
+        let alarmInterval = null;
+        let fontLoaded = false;
+
+        /* =========================================
+           DOM
+        ========================================= */
+        const canvas = document.getElementById('clock');
+        const ctxCanvas = canvas.getContext('2d');
+        const clockContainer = document.getElementById('clock-container');
+        const timeValueEl = document.getElementById('time-value');
+        const timeValueGhost = document.getElementById('time-value-ghost');
+        const btnStart = document.getElementById('btn-start');
+        const btnReset = document.getElementById('btn-reset');
+        const btnMinus = document.getElementById('btn-minus');
+        const btnPlus = document.getElementById('btn-plus');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        const dismissOverlay = document.getElementById('dismiss-overlay');
+        const btnDismiss = document.getElementById('btn-dismiss');
+        const toastEl = document.getElementById('toast');
+        const pktTimeEl = document.getElementById('pkt-time');
+        const pktDateEl = document.getElementById('pkt-date');
+
+        /* =========================================
+           PKT Real Time Clock
+        ========================================= */
+        function updatePktClock() {
+            const now = new Date();
+            const timeOptions = { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
+            const dateOptions = { timeZone: 'Asia/Karachi', year: 'numeric', month: 'short', day: 'numeric' };
+            
+            const timeStr = now.toLocaleTimeString('en-US', timeOptions);
+            const dateStr = now.toLocaleDateString('en-US', dateOptions);
+            
+            pktTimeEl.textContent = timeStr;
+            pktDateEl.textContent = dateStr;
+        }
+
+        setInterval(updatePktClock, 1000);
+        updatePktClock();
+
+        /* =========================================
+           Canvas Setup
+        ========================================= */
+        let canvasSize = 0;
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+
+        function resizeCanvas() {
+            const rect = clockContainer.getBoundingClientRect();
+            canvasSize = Math.floor(Math.min(rect.width, rect.height));
+            canvas.width = canvasSize * dpr;
+            canvas.height = canvasSize * dpr;
+            canvas.style.width = canvasSize + 'px';
+            canvas.style.height = canvasSize + 'px';
+            ctxCanvas.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawClock();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /* Wait for DSEG7 font to load then redraw */
+        document.fonts.ready.then(() => {
+            fontLoaded = true;
+            drawClock();
+            updatePktClock();
+        });
+
+        /* =========================================
+           Draw Clock
+        ========================================= */
+        function drawClock() {
+            const c = ctxCanvas;
+            const s = canvasSize;
+            if (s <= 0) return;
+
+            const cx = s / 2;
+            const cy = s / 2;
+            const outerR = s * 0.47;
+            const faceR = s * 0.435;
+            const tickOuterR = faceR - 5;
+            const tickInnerMajor = faceR - 22;
+            const tickInnerMinor = faceR - 11;
+            const numeralR = faceR - 36;
+            const arcR = s * 0.355;
+            const labelR = s * 0.20;
+
+            const remainingFrac = totalDuration > 0 ? Math.max(0, remainingSeconds / totalDuration) : 0;
+
+            c.clearRect(0, 0, s, s);
+
+            /* Outer bezel */
+            c.save();
+            c.shadowColor = 'rgba(255,215,0,0.15)';
+            c.shadowBlur = 35;
+            c.beginPath();
+            c.arc(cx, cy, outerR, 0, Math.PI * 2);
+            c.strokeStyle = '#FFD700';
+            c.lineWidth = 2.5;
+            c.stroke();
+            c.restore();
+
+            /* Inner bezel */
+            c.beginPath();
+            c.arc(cx, cy, outerR - 5, 0, Math.PI * 2);
+            c.strokeStyle = 'rgba(255,215,0,0.2)';
+            c.lineWidth = 0.8;
+            c.stroke();
+
+            /* Screws */
+            [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach(angle => {
+                const sx = cx + Math.cos(angle) * (outerR - 2.5);
+                const sy = cy + Math.sin(angle) * (outerR - 2.5);
+                c.beginPath();
+                c.arc(sx, sy, 2.5, 0, Math.PI * 2);
+                c.fillStyle = 'rgba(255,215,0,0.5)';
+                c.fill();
+            });
+
+            /* Face */
+            const faceGrad = c.createRadialGradient(cx, cy * 0.92, 0, cx, cy, faceR);
+            faceGrad.addColorStop(0, '#0F0E02');
+            faceGrad.addColorStop(1, '#090900');
+            c.beginPath();
+            c.arc(cx, cy, faceR, 0, Math.PI * 2);
+            c.fillStyle = faceGrad;
+            c.fill();
+
+            /* Decorative rings */
+            for (let r = faceR - 28; r > 30; r -= 24) {
+                c.beginPath();
+                c.arc(cx, cy, Math.max(1, r), 0, Math.PI * 2);
+                c.strokeStyle = 'rgba(255,215,0,0.025)';
+                c.lineWidth = 0.5;
+                c.stroke();
+            }
+
+            /* Tick marks */
+            for (let i = 0; i < 60; i++) {
+                const angle = (i / 60) * Math.PI * 2 - Math.PI / 2;
+                const isMajor = i % 5 === 0;
+                const innerR = isMajor ? tickInnerMajor : tickInnerMinor;
+                c.beginPath();
+                c.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+                c.lineTo(cx + Math.cos(angle) * tickOuterR, cy + Math.sin(angle) * tickOuterR);
+                c.strokeStyle = isMajor ? 'rgba(255,215,0,0.85)' : 'rgba(255,215,0,0.25)';
+                c.lineWidth = isMajor ? 2.2 : 0.8;
+                c.stroke();
+            }
+
+            /* Roman numerals - Increased visibility */
+            const roman = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+            const numeralSize = Math.max(8, s * 0.042);
+            c.font = `600 ${numeralSize}px 'Cormorant Garamond', serif`;
+            c.fillStyle = 'rgba(255,215,0,0.7)';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            for (let i = 0; i < 12; i++) {
+                const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
+                c.fillText(roman[i], cx + Math.cos(angle) * numeralR, cy + Math.sin(angle) * numeralR + 1);
+            }
+
+            /* "POMODORO" label - Increased visibility */
+            c.font = `500 ${Math.max(7, s * 0.032)}px 'Cormorant Garamond', serif`;
+            c.fillStyle = 'rgba(255,215,0,0.45)';
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText('POMODORO', cx, cy - arcR * 0.42);
+
+            /* Track ring */
+            c.beginPath();
+            c.arc(cx, cy, arcR, 0, Math.PI * 2);
+            c.strokeStyle = 'rgba(255,215,0,0.12)';
+            c.lineWidth = 6;
+            c.stroke();
+
+            /* Remaining arc + hand */
+            if (remainingFrac > 0.001) {
+                const arcStart = -Math.PI / 2;
+                const arcEnd = arcStart + remainingFrac * Math.PI * 2;
+
+                c.save();
+                c.shadowColor = 'rgba(255,215,0,0.5)';
+                c.shadowBlur = 20;
+                c.beginPath();
+                c.arc(cx, cy, arcR, arcStart, arcEnd, false);
+                c.strokeStyle = '#FFD700';
+                c.lineWidth = 5;
+                c.lineCap = 'round';
+                c.stroke();
+                c.restore();
+
+                c.beginPath();
+                c.arc(cx, cy, arcR, arcStart, arcEnd, false);
+                c.strokeStyle = '#FFD700';
+                c.lineWidth = 4;
+                c.lineCap = 'round';
+                c.stroke();
+
+                /* Hand */
+                const handAngle = arcEnd;
+                c.beginPath();
+                c.moveTo(cx + Math.cos(handAngle) * 16, cy + Math.sin(handAngle) * 16);
+                c.lineTo(cx + Math.cos(handAngle) * (arcR - 8), cy + Math.sin(handAngle) * (arcR - 8));
+                c.strokeStyle = 'rgba(255,215,0,0.75)';
+                c.lineWidth = 2;
+                c.lineCap = 'round';
+                c.stroke();
+
+                /* Counter-balance */
+                c.beginPath();
+                c.moveTo(cx, cy);
+                c.lineTo(cx + Math.cos(handAngle + Math.PI) * 18, cy + Math.sin(handAngle + Math.PI) * 18);
+                c.strokeStyle = 'rgba(255,215,0,0.6)';
+                c.lineWidth = 3;
+                c.lineCap = 'round';
+                c.stroke();
+
+                /* Tip dot */
+                c.beginPath();
+                c.arc(cx + Math.cos(handAngle) * arcR, cy + Math.sin(handAngle) * arcR, 4.5, 0, Math.PI * 2);
+                c.fillStyle = '#FFD700';
+                c.fill();
+            }
+
+            /* Second sweep hand */
+            if (isRunning && startTimestamp) {
+                const smoothSec = ((Date.now() - startTimestamp) / 1000) % 60;
+                const secAngle = -Math.PI / 2 + (smoothSec / 60) * Math.PI * 2;
+                c.beginPath();
+                c.moveTo(cx, cy);
+                c.lineTo(cx + Math.cos(secAngle) * (arcR + 6), cy + Math.sin(secAngle) * (arcR + 6));
+                c.strokeStyle = 'rgba(255,215,0,0.3)';
+                c.lineWidth = 1;
+                c.lineCap = 'round';
+                c.stroke();
+                c.beginPath();
+                c.arc(cx + Math.cos(secAngle) * (arcR + 6), cy + Math.sin(secAngle) * (arcR + 6), 2, 0, Math.PI * 2);
+                c.fillStyle = 'rgba(255,215,0,0.45)';
+                c.fill();
+            }
+
+            /* Center cap */
+            c.beginPath(); c.arc(cx, cy, 5, 0, Math.PI * 2); c.fillStyle = '#FFD700'; c.fill();
+            c.beginPath(); c.arc(cx, cy, 2.5, 0, Math.PI * 2); c.fillStyle = '#0A0900'; c.fill();
+
+            /* ---- Seven-segment LED display ---- */
+            const mins = Math.floor(Math.max(0, remainingSeconds) / 60);
+            const secs = Math.floor(Math.max(0, remainingSeconds) % 60);
+            const timeStr = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            const ghostStr = '88:88';
+
+            const ledFontFamily = fontLoaded ? "'DSEG7 Classic'" : "'Share Tech Mono', monospace";
+            const timeFontSize = Math.max(18, s * 0.115);
+            const digY = cy + labelR * 0.55;
+
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+
+            /* Ghost layer — slightly more visible */
+            c.font = `400 ${timeFontSize}px ${ledFontFamily}`;
+            c.fillStyle = 'rgba(255, 215, 0, 0.07)';
+            c.fillText(ghostStr, cx, digY);
+
+            /* LED glow bloom */
+            c.save();
+            c.shadowColor = 'rgba(255, 215, 0, 0.6)';
+            c.shadowBlur = 25;
+            c.fillStyle = 'rgba(255, 215, 0, 0.15)';
+            c.fillText(timeStr, cx, digY);
+            c.restore();
+
+            /* Active digits */
+            c.font = `400 ${timeFontSize}px ${ledFontFamily}`;
+            c.fillStyle = '#FFD700';
+            c.fillText(timeStr, cx, digY);
+
+            /* "remaining" label - Increased visibility */
+            c.font = `400 ${Math.max(7, s * 0.026)}px 'Cormorant Garamond', serif`;
+            c.fillStyle = 'rgba(255,215,0,0.5)';
+            c.fillText('remaining', cx, digY + timeFontSize * 0.58);
+        }
+
+        /* =========================================
+           Timer Logic
+        ========================================= */
+        function startTimer() {
+            if (isRunning) return;
+            isRunning = true;
+            btnStart.disabled = true;
+            btnMinus.disabled = true;
+            btnPlus.disabled = true;
+            startTimestamp = Date.now();
+            tick();
+        }
+
+        function tick() {
+            if (!isRunning) return;
+            const elapsed = (Date.now() - startTimestamp) / 1000;
+            remainingSeconds = Math.max(0, totalDuration - elapsed);
+            drawClock();
+            updateTitle();
+
+            if (remainingSeconds <= 0) {
+                isRunning = false;
+                btnStart.disabled = false;
+                btnMinus.disabled = false;
+                btnPlus.disabled = false;
+                onTimerComplete();
+                return;
+            }
+            animationId = requestAnimationFrame(tick);
+        }
+
+        function resetTimer() {
+            isRunning = false;
+            startTimestamp = null;
+            remainingSeconds = totalDuration;
+            btnStart.disabled = false;
+            btnMinus.disabled = false;
+            btnPlus.disabled = false;
+            cancelAnimationFrame(animationId);
+            stopAlarm();
+            clockContainer.classList.remove('alarm');
+            dismissOverlay.classList.remove('visible');
+            drawClock();
+            updateTitle();
+        }
+
+        function setTotalMinutes(mins) {
+            if (isRunning) return;
+            totalMinutes = Math.max(1, Math.min(120, mins));
+            totalDuration = totalMinutes * 60;
+            remainingSeconds = totalDuration;
+            timeValueEl.textContent = totalMinutes;
+            drawClock();
+        }
+
+        function updateTitle() {
+            const mins = Math.floor(Math.max(0, remainingSeconds) / 60);
+            const secs = Math.floor(Math.max(0, remainingSeconds) % 60);
+            const t = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            document.title = isRunning ? t + ' - Pomodoro' : 'Pomodoro';
+        }
+
+        /* =========================================
+           Alarm
+        ========================================= */
+        function onTimerComplete() {
+            startAlarm();
+            clockContainer.classList.add('alarm');
+            dismissOverlay.classList.add('visible');
+            remainingSeconds = 0;
+            drawClock();
+        }
+
+        function startAlarm() {
+            alarmPlaying = true;
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return; }
+
+            function ringBell() {
+                if (!alarmPlaying || !audioCtx || audioCtx.state === 'closed') return;
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.18 / (i + 1), now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 2);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start(now); osc.stop(now + 2.1);
+                });
+                const sh = audioCtx.createOscillator();
+                const sg = audioCtx.createGain();
+                sh.type = 'sine'; sh.frequency.setValueAtTime(1567.98, now);
+                sg.gain.setValueAtTime(0.04, now);
+                sg.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+                sh.connect(sg); sg.connect(audioCtx.destination);
+                sh.start(now); sh.stop(now + 1.3);
+            }
+
+            ringBell();
+            alarmInterval = setInterval(ringBell, 2800);
+        }
+
+        function stopAlarm() {
+            alarmPlaying = false;
+            if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+            if (audioCtx && audioCtx.state !== 'closed') { audioCtx.close().catch(()=>{}); audioCtx = null; }
+        }
+
+        /* =========================================
+           Toast
+        ========================================= */
+        let toastTimer = null;
+        function showToast(msg) {
+            toastEl.textContent = msg;
+            toastEl.classList.add('visible');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2200);
+        }
+
+        /* =========================================
+           Fullscreen
+        ========================================= */
+        function toggleFullscreen() {
+            if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                const el = document.documentElement;
+                (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el).catch(() => showToast('Fullscreen not supported'));
+            } else {
+                (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document).catch(() => {});
+            }
+        }
+
+        function updateFullscreenIcon() {
+            const icon = btnFullscreen.querySelector('i');
+            const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            icon.className = isFS ? 'fas fa-compress' : 'fas fa-expand';
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreenIcon);
+        document.addEventListener('webkitFullscreenchange', updateFullscreenIcon);
+
+        /* Mobile landscape auto-fullscreen */
+        function handleOrientation() {
+            const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+            if (!isMobile) return;
+            const isLandscape = window.innerWidth > window.innerHeight * 1.2;
+            const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            if (isLandscape && !isFS) {
+                const el = document.documentElement;
+                (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el).catch(() => {});
+            } else if (!isLandscape && isFS) {
+                (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document).catch(() => {});
+            }
+        }
+
+        window.addEventListener('resize', handleOrientation);
+        if (screen.orientation) screen.orientation.addEventListener('change', () => setTimeout(handleOrientation, 200));
+
+        /* =========================================
+           Visibility
+        ========================================= */
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isRunning && startTimestamp) {
+                const elapsed = (Date.now() - startTimestamp) / 1000;
+                remainingSeconds = Math.max(0, totalDuration - elapsed);
+                drawClock();
+                if (remainingSeconds <= 0) {
+                    isRunning = false;
+                    btnStart.disabled = false;
+                    btnMinus.disabled = false;
+                    btnPlus.disabled = false;
+                    onTimerComplete();
+                }
+            }
+        });
+
+        /* =========================================
+           Events
+        ========================================= */
+        btnStart.addEventListener('click', startTimer);
+        btnReset.addEventListener('click', resetTimer);
+        btnFullscreen.addEventListener('click', toggleFullscreen);
+
+        btnDismiss.addEventListener('click', () => {
+            stopAlarm();
+            clockContainer.classList.remove('alarm');
+            dismissOverlay.classList.remove('visible');
+            resetTimer();
+        });
+
+        /* Long-press +/- */
+        let holdTimeout = null, holdInterval = null;
+        function startHold(cb) {
+            cb();
+            holdTimeout = setTimeout(() => { holdInterval = setInterval(cb, 110); }, 400);
+        }
+        function stopHold() {
+            clearTimeout(holdTimeout);
+            clearInterval(holdInterval);
+            holdTimeout = null; holdInterval = null;
+        }
+
+        btnMinus.addEventListener('pointerdown', e => { e.preventDefault(); startHold(() => setTotalMinutes(totalMinutes - 1)); });
+        btnPlus.addEventListener('pointerdown', e => { e.preventDefault(); startHold(() => setTotalMinutes(totalMinutes + 1)); });
+        ['pointerup','pointerleave','pointercancel'].forEach(evt => {
+            btnMinus.addEventListener(evt, stopHold);
+            btnPlus.addEventListener(evt, stopHold);
+        });
+
+        /* Keyboard */
+        document.addEventListener('keydown', e => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            switch(e.code) {
+                case 'Space': e.preventDefault(); startTimer(); break;
+                case 'KeyR': resetTimer(); break;
+                case 'KeyF': toggleFullscreen(); break;
+                case 'ArrowUp': case 'Equal': e.preventDefault(); setTotalMinutes(totalMinutes + 1); break;
+                case 'ArrowDown': case 'Minus': e.preventDefault(); setTotalMinutes(totalMinutes - 1); break;
+                case 'Escape':
+                    if (dismissOverlay.classList.contains('visible')) {
+                        stopAlarm(); clockContainer.classList.remove('alarm');
+                        dismissOverlay.classList.remove('visible'); resetTimer();
+                    }
+                    break;
+            }
+        });
+
+        /* =========================================
+           Init
+        ========================================= */
+        resizeCanvas();
+        drawClock();
+    </script>
+</body>
+</html>
