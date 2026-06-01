@@ -1,16 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>Pomodoro</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/dseg@0.46.0/css/dseg.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
         :root {
             --bg: #050505;
@@ -24,7 +32,12 @@
             --led-ghost: rgba(255, 215, 0, 0.09);
         }
 
-        html, body { width: 100%; height: 100%; overflow: hidden; }
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
 
         body {
             background: var(--bg);
@@ -40,9 +53,11 @@
         /* Grain */
         body::before {
             content: '';
-            position: fixed; inset: 0;
+            position: fixed;
+            inset: 0;
             opacity: 0.035;
-            pointer-events: none; z-index: 999;
+            pointer-events: none;
+            z-index: 999;
             background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
             background-repeat: repeat;
             background-size: 200px 200px;
@@ -51,20 +66,23 @@
         /* Vignette */
         body::after {
             content: '';
-            position: fixed; inset: 0;
-            background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0,0,0,0.6) 100%);
-            pointer-events: none; z-index: 998;
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.6) 100%);
+            pointer-events: none;
+            z-index: 998;
         }
 
         #app {
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 28px;
+            gap: 32px;
             padding: 16px;
             max-height: 100vh;
             z-index: 1;
             position: relative;
+            width: 100%;
         }
 
         header h1 {
@@ -75,6 +93,192 @@
             color: var(--fg);
             opacity: 0.7;
             text-indent: 0.6em;
+        }
+
+        /* --- Main Layout Area --- */
+        #main-area {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 28px;
+            width: 100%;
+            max-width: 850px;
+        }
+
+        /* --- Left Side: Time Setter --- */
+        #time-setter {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .circle-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: 1.5px solid var(--muted);
+            background: transparent;
+            color: var(--fg);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .circle-btn:hover:not(:disabled) {
+            border-color: var(--fg);
+            background: rgba(255, 215, 0, 0.08);
+        }
+
+        .circle-btn:active:not(:disabled) {
+            transform: scale(0.9);
+        }
+
+        .circle-btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+        }
+
+        .circle-btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 3px;
+        }
+
+        .setter-btn {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.8rem;
+            font-weight: 300;
+        }
+
+        .action-btn {
+            font-size: 1.1rem;
+        }
+
+        .action-btn.primary {
+            background: var(--fg);
+            color: var(--bg);
+            border-color: var(--fg);
+            font-weight: 600;
+        }
+
+        .action-btn.primary:hover:not(:disabled) {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .action-btn.primary:disabled {
+            background: var(--muted);
+            border-color: var(--muted);
+            color: var(--dim);
+        }
+
+        #time-value-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        #time-value-ghost {
+            font-family: 'DSEG7 Classic', 'Share Tech Mono', monospace;
+            font-size: 2.4rem;
+            letter-spacing: 0.04em;
+            color: var(--led-ghost);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        #time-value {
+            font-family: 'DSEG7 Classic', 'Share Tech Mono', monospace;
+            font-size: 2.4rem;
+            min-width: 60px;
+            text-align: center;
+            letter-spacing: 0.04em;
+            color: var(--fg);
+            text-shadow: 0 0 12px var(--led-glow), 0 0 4px var(--led-glow);
+            position: relative;
+            display: block;
+        }
+
+        .unit {
+            font-size: 0.9rem;
+            font-weight: 500;
+            opacity: 0.6;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            display: block;
+            text-align: center;
+            margin-top: -4px;
+        }
+
+        /* --- Center: Clock --- */
+        #clock-wrapper {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        #clock-glow {
+            position: absolute;
+            inset: -35%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.04) 0%, transparent 55%);
+            animation: breathe 5s ease-in-out infinite alternate;
+            pointer-events: none;
+        }
+
+        @keyframes breathe {
+            0% {
+                opacity: 0.4;
+                transform: scale(0.96);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1.06);
+            }
+        }
+
+        #clock-container {
+            position: relative;
+            width: min(55vw, 58vh, 450px);
+            height: min(55vw, 58vh, 450px);
+        }
+
+        #clock-container.alarm {
+            animation: alarmPulse 0.6s ease-in-out infinite alternate;
+        }
+
+        @keyframes alarmPulse {
+            0% {
+                filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.2));
+            }
+
+            100% {
+                filter: drop-shadow(0 0 40px rgba(255, 215, 0, 0.7));
+            }
+        }
+
+        #clock {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* --- Right Side: Actions --- */
+        #actions {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
         }
 
         /* --- PKT Real Time Clock --- */
@@ -105,7 +309,8 @@
         #pkt-time::before {
             content: '88:88:88 AM';
             position: absolute;
-            top: 0; left: 0;
+            top: 0;
+            left: 0;
             color: var(--led-ghost);
             z-index: -1;
         }
@@ -179,178 +384,12 @@
             border-color: rgba(255, 215, 0, 0.55);
         }
 
-        #clock-wrapper { position: relative; }
-
-        #clock-glow {
-            position: absolute;
-            inset: -35%;
-            background: radial-gradient(circle, rgba(255,215,0,0.04) 0%, transparent 55%);
-            animation: breathe 5s ease-in-out infinite alternate;
-            pointer-events: none;
-        }
-
-        @keyframes breathe {
-            0% { opacity: 0.4; transform: scale(0.96); }
-            100% { opacity: 1; transform: scale(1.06); }
-        }
-
-        #clock-container {
-            position: relative;
-            width: min(72vw, 52vh, 380px);
-            height: min(72vw, 52vh, 380px);
-        }
-
-        #clock-container.alarm { animation: alarmPulse 0.6s ease-in-out infinite alternate; }
-
-        @keyframes alarmPulse {
-            0% { filter: drop-shadow(0 0 8px rgba(255,215,0,0.2)); }
-            100% { filter: drop-shadow(0 0 40px rgba(255,215,0,0.7)); }
-        }
-
-        #clock { width: 100%; height: 100%; display: block; }
-
-        #controls {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 18px;
-        }
-
-        #time-setter {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .setter-btn {
-            width: 42px; height: 42px;
-            border-radius: 50%;
-            border: 1.5px solid var(--muted);
-            background: transparent;
-            color: var(--fg);
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 1.6rem;
-            font-weight: 300;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            line-height: 1;
-            user-select: none;
-            -webkit-user-select: none;
-            touch-action: manipulation;
-        }
-
-        .setter-btn:hover:not(:disabled) {
-            border-color: var(--fg);
-            background: rgba(255,215,0,0.08);
-        }
-        .setter-btn:active:not(:disabled) { transform: scale(0.9); }
-        .setter-btn:disabled { opacity: 0.25; cursor: not-allowed; }
-        .setter-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-        /* Seven-segment display for the setter */
-        #time-value {
-            font-family: 'DSEG7 Classic', 'Share Tech Mono', monospace;
-            font-size: 2.4rem;
-            min-width: 60px;
-            text-align: center;
-            letter-spacing: 0.04em;
-            color: var(--fg);
-            text-shadow: 0 0 12px var(--led-glow), 0 0 4px var(--led-glow);
-            position: relative;
-        }
-
-        /* Ghost segments behind the setter value */
-        #time-value-wrapper {
-            position: relative;
-            display: inline-block;
-        }
-
-        #time-value-ghost {
-            font-family: 'DSEG7 Classic', 'Share Tech Mono', monospace;
-            font-size: 2.4rem;
-            letter-spacing: 0.04em;
-            color: var(--led-ghost);
-            position: absolute;
-            top: 0; left: 0;
-            pointer-events: none;
-            user-select: none;
-        }
-
-        .unit {
-            font-size: 0.9rem;
-            font-weight: 500;
-            opacity: 0.6;
-            letter-spacing: 0.15em;
-            text-transform: uppercase;
-        }
-
-        #actions {
-            display: flex;
-            gap: 10px;
-            align-items: center;
-            flex-wrap: wrap;
-            justify-content: center;
-        }
-
-        .btn {
-            padding: 10px 30px;
-            border: 1.5px solid var(--muted);
-            border-radius: 40px;
-            background: transparent;
-            color: var(--fg);
-            font-family: 'Cormorant Garamond', serif;
-            font-size: 0.95rem;
-            font-weight: 500;
-            letter-spacing: 0.18em;
-            text-transform: uppercase;
-            cursor: pointer;
-            transition: all 0.25s ease;
-            user-select: none;
-            touch-action: manipulation;
-        }
-
-        .btn:hover:not(:disabled) {
-            border-color: var(--fg);
-            background: rgba(255,215,0,0.06);
-        }
-        .btn:active:not(:disabled) { transform: scale(0.94); }
-        .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-        .btn:disabled { opacity: 0.25; cursor: not-allowed; }
-
-        .btn.primary {
-            background: var(--fg);
-            color: var(--bg);
-            border-color: var(--fg);
-            font-weight: 600;
-        }
-        .btn.primary:hover:not(:disabled) {
-            background: var(--accent);
-            border-color: var(--accent);
-        }
-        .btn.primary:disabled {
-            background: var(--muted);
-            border-color: var(--muted);
-            color: var(--dim);
-        }
-
-        .btn-icon {
-            width: 42px; height: 42px;
-            padding: 0;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1rem;
-        }
-
         /* Dismiss overlay */
         #dismiss-overlay {
             display: none;
-            position: fixed; inset: 0;
-            background: rgba(0,0,0,0.85);
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
             z-index: 500;
             align-items: center;
             justify-content: center;
@@ -360,7 +399,9 @@
             -webkit-backdrop-filter: blur(8px);
         }
 
-        #dismiss-overlay.visible { display: flex; }
+        #dismiss-overlay.visible {
+            display: flex;
+        }
 
         #dismiss-overlay h2 {
             font-size: 2.4rem;
@@ -372,7 +413,15 @@
             animation: dismissPulse 1.2s ease-in-out infinite alternate;
         }
 
-        @keyframes dismissPulse { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+        @keyframes dismissPulse {
+            0% {
+                opacity: 0.6;
+            }
+
+            100% {
+                opacity: 1;
+            }
+        }
 
         #dismiss-overlay p {
             font-size: 1.1rem;
@@ -380,9 +429,31 @@
             opacity: 0.7;
         }
 
+        #dismiss-overlay .btn {
+            padding: 12px 40px;
+            border: 1.5px solid var(--muted);
+            border-radius: 40px;
+            background: transparent;
+            color: var(--fg);
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        #dismiss-overlay .btn.primary {
+            background: var(--fg);
+            color: var(--bg);
+            border-color: var(--fg);
+        }
+
         #toast {
             position: fixed;
-            top: 20px; left: 50%;
+            top: 20px;
+            left: 50%;
             transform: translateX(-50%) translateY(-80px);
             background: var(--card);
             border: 1px solid var(--border);
@@ -397,34 +468,99 @@
             pointer-events: none;
         }
 
-        #toast.visible { transform: translateX(-50%) translateY(0); }
+        #toast.visible {
+            transform: translateX(-50%) translateY(0);
+        }
 
         @media (max-height: 580px) {
-            #app { gap: 14px; padding: 8px; }
-            header h1 { font-size: 0.9rem; }
-            #clock-container { width: min(55vw, 50vh, 280px); height: min(55vw, 50vh, 280px); }
-            #time-value, #time-value-ghost { font-size: 1.8rem; }
-            .btn { padding: 8px 22px; font-size: 0.85rem; }
-            .setter-btn { width: 36px; height: 36px; font-size: 1.3rem; }
-            #pkt-clock { top: 10px; right: 12px; padding: 8px 12px; }
-            #pkt-time { font-size: 0.9rem; }
-            #pkt-date { font-size: 0.7rem; }
-            #credit { font-size: 0.7rem; bottom: 8px; }
+            #app {
+                gap: 14px;
+                padding: 8px;
+            }
+
+            header h1 {
+                font-size: 0.9rem;
+            }
+
+            #clock-container {
+                width: min(45vw, 45vh, 320px);
+                height: min(45vw, 45vh, 320px);
+            }
+
+            #time-value,
+            #time-value-ghost {
+                font-size: 1.6rem;
+            }
+
+            .circle-btn {
+                width: 42px;
+                height: 42px;
+            }
+
+            .setter-btn {
+                font-size: 1.5rem;
+            }
+
+            .action-btn {
+                font-size: 0.95rem;
+            }
+
+            #pkt-clock {
+                top: 10px;
+                right: 12px;
+                padding: 8px 12px;
+            }
+
+            #pkt-time {
+                font-size: 0.9rem;
+            }
+
+            #pkt-date {
+                font-size: 0.7rem;
+            }
+
+            #credit {
+                font-size: 0.7rem;
+                bottom: 8px;
+            }
+
+            #main-area {
+                gap: 16px;
+            }
         }
 
-        @media (max-width: 360px) {
-            #clock-container { width: min(85vw, 300px); height: min(85vw, 300px); }
+        @media (max-width: 400px) {
+            #main-area {
+                gap: 12px;
+            }
+
+            #clock-container {
+                width: min(50vw, 55vh, 320px);
+                height: min(50vw, 55vh, 320px);
+            }
         }
 
-        :fullscreen #app, :-webkit-full-screen #app { gap: 24px; }
+        :fullscreen #app,
+        :-webkit-full-screen #app {
+            gap: 24px;
+        }
 
         @media (prefers-reduced-motion: reduce) {
-            #clock-container.alarm { animation: none; }
-            #clock-glow { animation: none; }
-            #dismiss-overlay h2 { animation: none; }
+            #clock-container.alarm {
+                animation: none;
+            }
+
+            #clock-glow {
+                animation: none;
+            }
+
+            #dismiss-overlay h2 {
+                animation: none;
+            }
         }
     </style>
 </head>
+
 <body>
     <!-- PKT Clock -->
     <div id="pkt-clock">
@@ -433,30 +569,39 @@
     </div>
 
     <div id="app">
-        <header><h1>Pomodoro</h1></header>
+        <header>
+            <h1>Pomodoro</h1>
+        </header>
 
-        <div id="clock-wrapper">
-            <div id="clock-glow"></div>
-            <div id="clock-container">
-                <canvas id="clock"></canvas>
-            </div>
-        </div>
-
-        <div id="controls">
+        <div id="main-area">
+            <!-- Left Side Controls -->
             <div id="time-setter">
-                <button class="setter-btn" id="btn-minus" aria-label="Decrease time">&minus;</button>
+                <button class="circle-btn setter-btn" id="btn-plus" aria-label="Increase time">+</button>
                 <div id="time-value-wrapper">
                     <span id="time-value-ghost">88</span>
                     <span id="time-value">25</span>
                 </div>
                 <span class="unit">min</span>
-                <button class="setter-btn" id="btn-plus" aria-label="Increase time">+</button>
+                <button class="circle-btn setter-btn" id="btn-minus" aria-label="Decrease time">&minus;</button>
             </div>
 
+            <!-- Center Watch -->
+            <div id="clock-wrapper">
+                <div id="clock-glow"></div>
+                <div id="clock-container">
+                    <canvas id="clock"></canvas>
+                </div>
+            </div>
+
+            <!-- Right Side Controls -->
             <div id="actions">
-                <button class="btn primary" id="btn-start">Start</button>
-                <button class="btn" id="btn-reset">Reset</button>
-                <button class="btn btn-icon" id="btn-fullscreen" aria-label="Toggle fullscreen">
+                <button class="circle-btn action-btn primary" id="btn-start" aria-label="Start Timer">
+                    <i class="fas fa-play"></i>
+                </button>
+                <button class="circle-btn action-btn" id="btn-reset" aria-label="Reset Timer">
+                    <i class="fas fa-rotate-left"></i>
+                </button>
+                <button class="circle-btn action-btn" id="btn-fullscreen" aria-label="Toggle Fullscreen">
                     <i class="fas fa-expand"></i>
                 </button>
             </div>
@@ -518,10 +663,10 @@
             const now = new Date();
             const timeOptions = { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true };
             const dateOptions = { timeZone: 'Asia/Karachi', year: 'numeric', month: 'short', day: 'numeric' };
-            
+
             const timeStr = now.toLocaleTimeString('en-US', timeOptions);
             const dateStr = now.toLocaleDateString('en-US', dateOptions);
-            
+
             pktTimeEl.textContent = timeStr;
             pktDateEl.textContent = dateStr;
         }
@@ -637,8 +782,8 @@
                 c.stroke();
             }
 
-            /* Roman numerals - Increased visibility */
-            const roman = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+            /* Roman numerals */
+            const roman = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
             const numeralSize = Math.max(8, s * 0.042);
             c.font = `600 ${numeralSize}px 'Cormorant Garamond', serif`;
             c.fillStyle = 'rgba(255,215,0,0.7)';
@@ -649,7 +794,7 @@
                 c.fillText(roman[i], cx + Math.cos(angle) * numeralR, cy + Math.sin(angle) * numeralR + 1);
             }
 
-            /* "POMODORO" label - Increased visibility */
+            /* "POMODORO" label */
             c.font = `500 ${Math.max(7, s * 0.032)}px 'Cormorant Garamond', serif`;
             c.fillStyle = 'rgba(255,215,0,0.45)';
             c.textAlign = 'center';
@@ -746,7 +891,7 @@
             c.textAlign = 'center';
             c.textBaseline = 'middle';
 
-            /* Ghost layer — slightly more visible */
+            /* Ghost layer */
             c.font = `400 ${timeFontSize}px ${ledFontFamily}`;
             c.fillStyle = 'rgba(255, 215, 0, 0.07)';
             c.fillText(ghostStr, cx, digY);
@@ -764,7 +909,7 @@
             c.fillStyle = '#FFD700';
             c.fillText(timeStr, cx, digY);
 
-            /* "remaining" label - Increased visibility */
+            /* "remaining" label */
             c.font = `400 ${Math.max(7, s * 0.026)}px 'Cormorant Garamond', serif`;
             c.fillStyle = 'rgba(255,215,0,0.5)';
             c.fillText('remaining', cx, digY + timeFontSize * 0.58);
@@ -845,7 +990,7 @@
 
         function startAlarm() {
             alarmPlaying = true;
-            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) { return; }
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
 
             function ringBell() {
                 if (!alarmPlaying || !audioCtx || audioCtx.state === 'closed') return;
@@ -876,7 +1021,7 @@
         function stopAlarm() {
             alarmPlaying = false;
             if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
-            if (audioCtx && audioCtx.state !== 'closed') { audioCtx.close().catch(()=>{}); audioCtx = null; }
+            if (audioCtx && audioCtx.state !== 'closed') { audioCtx.close().catch(() => { }); audioCtx = null; }
         }
 
         /* =========================================
@@ -896,9 +1041,9 @@
         function toggleFullscreen() {
             if (!document.fullscreenElement && !document.webkitFullscreenElement) {
                 const el = document.documentElement;
-                (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el).catch(() => showToast('Fullscreen not supported'));
+                (el.requestFullscreen || el.webkitRequestFullscreen || function () { }).call(el).catch(() => showToast('Fullscreen not supported'));
             } else {
-                (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document).catch(() => {});
+                (document.exitFullscreen || document.webkitExitFullscreen || function () { }).call(document).catch(() => { });
             }
         }
 
@@ -919,9 +1064,9 @@
             const isFS = !!(document.fullscreenElement || document.webkitFullscreenElement);
             if (isLandscape && !isFS) {
                 const el = document.documentElement;
-                (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el).catch(() => {});
+                (el.requestFullscreen || el.webkitRequestFullscreen || function () { }).call(el).catch(() => { });
             } else if (!isLandscape && isFS) {
-                (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document).catch(() => {});
+                (document.exitFullscreen || document.webkitExitFullscreen || function () { }).call(document).catch(() => { });
             }
         }
 
@@ -974,7 +1119,7 @@
 
         btnMinus.addEventListener('pointerdown', e => { e.preventDefault(); startHold(() => setTotalMinutes(totalMinutes - 1)); });
         btnPlus.addEventListener('pointerdown', e => { e.preventDefault(); startHold(() => setTotalMinutes(totalMinutes + 1)); });
-        ['pointerup','pointerleave','pointercancel'].forEach(evt => {
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(evt => {
             btnMinus.addEventListener(evt, stopHold);
             btnPlus.addEventListener(evt, stopHold);
         });
@@ -982,7 +1127,7 @@
         /* Keyboard */
         document.addEventListener('keydown', e => {
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-            switch(e.code) {
+            switch (e.code) {
                 case 'Space': e.preventDefault(); startTimer(); break;
                 case 'KeyR': resetTimer(); break;
                 case 'KeyF': toggleFullscreen(); break;
@@ -1004,4 +1149,5 @@
         drawClock();
     </script>
 </body>
+
 </html>
